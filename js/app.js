@@ -1,91 +1,156 @@
+
 (() => {
   const $ = (id) => document.getElementById(id);
-  const intro = $("intro"), arScreen = $("arScreen"), shareScreen = $("shareScreen");
-  const scene = $("arScene"), target = $("tareqTarget");
-  let arStarted = false, targetVisible = false;
+
+  const intro = $("intro");
+  const arScreen = $("arScreen");
+  const shareScreen = $("shareScreen");
+  const scene = $("arScene");
+  const target = $("tareqTarget");
+
+  let arStarted = false;
 
   function show(screen) {
-    [intro, arScreen, shareScreen].forEach(x => x.classList.add("hidden"));
+    [intro, arScreen, shareScreen].forEach((item) => {
+      item.classList.add("hidden");
+    });
     screen.classList.remove("hidden");
   }
 
+  function waitForScene() {
+    if (scene.hasLoaded) return Promise.resolve();
+
+    return new Promise((resolve) => {
+      scene.addEventListener("loaded", resolve, { once: true });
+    });
+  }
+
+  // MindAR readiness
+  scene.addEventListener("arReady", () => {
+    $("status").textContent =
+      "الكاميرا تعمل! وجّهها نحو لوحة طارق 📸";
+    $("instruction").textContent =
+      "ابحث عن صورة طارق أمامك.";
+  });
+
+  // Show the real error
+  scene.addEventListener("arError", (event) => {
+    console.error("MindAR error:", event.detail);
+
+    const reason =
+      event.detail?.error || "خطأ غير معروف";
+
+    $("status").textContent =
+      "حدث خطأ أثناء تشغيل AR: " + reason;
+  });
+
+  // Start AR
   $("startButton").addEventListener("click", async () => {
     show(arScreen);
-    if (!arStarted) {
-      try {
-        const arSystem = scene.systems["mindar-image-system"];
-        
-        if (!arSystem) {
-          throw new Error("MindAR system not found");
-        }
-        
-        await arSystem.start();
-                
-        arStarted = true;
-      } catch (error) {
-        $("status").textContent = "تعذّر تشغيل الكاميرا. تأكد من HTTPS واسمح باستخدام الكاميرا.";
-        console.error(error);
+    $("status").textContent = "جاري تشغيل الكاميرا...";
+
+    try {
+      await waitForScene();
+
+      const arSystem =
+        scene.systems["mindar-image-system"];
+
+      if (!arSystem) {
+        throw new Error("MindAR system not found");
       }
+
+      await arSystem.start();
+      arStarted = true;
+
+    } catch (error) {
+      console.error("Camera startup error:", error);
+
+      $("status").textContent =
+        "فشل التشغيل: " + error.message;
     }
   });
 
-  target.addEventListener("targetFound", async () => {
-    targetVisible = true;
+  // Image found
+  target.addEventListener("targetFound", () => {
     $("status").textContent = "لقيتك! أهلاً بالمبدع 👋";
-    $("instruction").textContent = "طارق صار جاهز يسألك!";
+    $("instruction").textContent =
+      "طارق صار جاهز يسألك!";
     $("questionButton").disabled = false;
   });
 
+  // Image lost
   target.addEventListener("targetLost", () => {
-    targetVisible = false;
-    $("status").textContent = "وجّه الكاميرا نحو صورة طارق";
+    $("status").textContent =
+      "وجّه الكاميرا نحو صورة طارق";
     $("questionButton").disabled = true;
   });
 
-  $("questionButton").addEventListener("click", async () => {
-    $("status").textContent = "طارق عنده سؤال إلك 💡";
+  // Ask Tareq
+  $("questionButton").addEventListener("click", () => {
     show(shareScreen);
   });
 
+  // Stop AR
   $("closeButton").addEventListener("click", () => {
-    if (arStarted) scene.systems["mindar-image-system"].stop();
-    arStarted = false;
+    if (arStarted) {
+      scene.systems["mindar-image-system"].stop();
+      arStarted = false;
+    }
+
     show(intro);
   });
 
-  $("backButton").addEventListener("click", () => show(arScreen));
-
-  $("idea").addEventListener("input", (e) => {
-    $("count").textContent = e.target.value.length;
+  $("backButton").addEventListener("click", () => {
+    show(arScreen);
   });
 
+  // Character counter
+  $("idea").addEventListener("input", (event) => {
+    $("count").textContent = event.target.value.length;
+  });
+
+  // Submit idea
   $("sendButton").addEventListener("click", async () => {
     const idea = $("idea").value.trim();
     const message = $("formMessage");
-    if (!idea) { message.textContent = "اكتب فكرتك أولاً 😊"; return; }
-    if (idea.length > 140) return;
+
+    if (!idea) {
+      message.textContent = "اكتب فكرتك أولاً 😊";
+      return;
+    }
 
     const endpoint = window.TAREQ_CONFIG.submitUrl;
+
     if (!endpoint) {
-      message.textContent = "النموذج جاهز، لكن لم نربط Google Sheets بعد.";
+      message.textContent =
+        "النموذج جاهز، لكن لم نربط Google Sheets بعد.";
       return;
     }
 
     $("sendButton").disabled = true;
     message.textContent = "عم نرسل فكرتك...";
+
     try {
       await fetch(endpoint, {
         method: "POST",
         mode: "no-cors",
-        headers: {"Content-Type":"application/x-www-form-urlencoded"},
-        body: new URLSearchParams({idea})
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({ idea })
       });
-      message.textContent = "شكراً يا مبدع! وصلت مشاركتك 💙";
+
+      message.textContent =
+        "شكراً يا مبدع! 💙";
+
       $("idea").value = "";
       $("count").textContent = "0";
+
     } catch (error) {
-      message.textContent = "ما قدرنا نرسل المشاركة. حاول مرة ثانية.";
       console.error(error);
+      message.textContent =
+        "ما قدرنا نرسل المشاركة. حاول مرة ثانية.";
+
     } finally {
       $("sendButton").disabled = false;
     }
