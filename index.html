@@ -4,7 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102a63">
+  <meta name="description" content="تجربة طارق من أكاديمية كوكب عبقر للواقع المعزز — امسح اللوحة وشاركنا فكرتك.">
   <title>طارق من كوكب عبقر | Tareq AR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
@@ -15,67 +19,77 @@
       <div class="brand">كوكب عبقر <span>✦</span></div>
       <div class="intro-card">
         <div class="eyebrow">تجربة واقع معزز</div>
+        <img class="tareq-portrait" src="assets/character/tareq-original.jpg" alt="شخصية طارق الأصلية" width="180" height="180">
         <h1>طارق بدّه يسمع فكرتك!</h1>
-        <p>وجّه كاميرتك نحو لوحة طارق، وخليه يسألك سؤالاً.</p>
-        <div class="tareq-mark">👓 🚀 💡</div>
+        <p>وجّه كاميرتك نحو لوحة طارق واكتشف المفاجأة.</p>
         <button id="startButton" class="primary">ابدأ التجربة</button>
-        <small>سنطلب إذن استخدام الكاميرا. الصوت يعمل بعد الضغط على هذا الزر.</small>
+        <ul class="steps" aria-label="طريقة الاستخدام">
+          <li>١. اسمح باستخدام الكاميرا.</li>
+          <li>٢. وجّهها نحو صورة طارق على اللوحة.</li>
+          <li>٣. شاركنا اختراعك المفضل.</li>
+        </ul>
+        <p class="privacy-note">التجربة صامتة بالكامل ولا تطلب اسمك أو معلوماتك الشخصية.</p>
       </div>
     </section>
 
-    <section id="arScreen" class="screen ar-screen hidden">
-      <div class="topbar">
-        <span class="brand small">كوكب عبقر</span>
-        <button id="closeButton" class="ghost" aria-label="إغلاق">✕</button>
+    <section id="arScreen" class="screen ar-screen hidden" aria-label="تجربة الواقع المعزز">
+      <div class="topbar"><span class="brand small">كوكب عبقر ✦</span><button id="closeButton" class="ghost" aria-label="إغلاق التجربة">✕</button></div>
+      <div id="loading" class="loading"><span class="spinner"></span><span id="loadingText">نحضّر الكاميرا...</span></div>
+      <div id="status" class="status" role="status">اضغط ابدأ للسماح بالكاميرا</div>
+      <div id="cameraError" class="camera-error hidden" role="alert">
+        <strong>ما قدرنا نشغّل الكاميرا</strong><p id="cameraErrorText">تأكد من إذن الكاميرا ثم حاول مرة ثانية.</p>
+        <button id="retryButton" class="primary">حاول مرة ثانية</button>
       </div>
-
-      <div id="status" class="status">وجّه الكاميرا نحو صورة طارق على اللوحة</div>
-
-      <a-scene
-        id="arScene"
-        mindar-image="imageTargetSrc: assets/targets/tareq.mind; autoStart: false; uiScanning: false; filterMinCF: 0.0001; filterBeta: 0.001"
-        color-space="sRGB"
-        renderer="colorManagement: true, physicallyCorrectLights: true"
-        vr-mode-ui="enabled: false"
-        device-orientation-permission-ui="enabled: false">
-        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
+      <a-scene id="arScene"
+        mindar-image="imageTargetSrc: assets/targets/tareq.mind; autoStart: false; uiScanning: false; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5"
+        color-space="sRGB" renderer="colorManagement: true; physicallyCorrectLights: true"
+        vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" embedded>
+        <a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
         <a-entity id="tareqTarget" mindar-image-target="targetIndex: 0">
-          <!-- The speech bubble is anchored to the tracked poster. -->
-          <a-plane position="0 0.48 0.02" width="1.25" height="0.34"
-                   material="color: #ffffff; opacity: 0.96; shader: flat"
-                   animation="property: position; to: 0 0.53 0.02; dir: alternate; dur: 1300; loop: true">
-            <a-text id="arSpeech" value="أهلاً بالمبدع!" align="center"
-                    color="#12336d" width="2.8" position="0 0 0.01"></a-text>
+          <a-plane class="bubble" position="0 0.48 0.02" width="1.42" height="0.38" material="color: #ffffff; opacity: 0.97; shader: flat"
+            animation="property: position; to: 0 0.53 0.02; dir: alternate; dur: 1300; loop: true">
+            <a-text id="arSpeech" value="أهلاً بالمبدعين!" align="center" color="#12336d" width="3.0" position="0 0 0.01"></a-text>
           </a-plane>
-          <a-text value="✦   ✨   ✦" align="center" color="#ffd447"
-                  width="2.2" position="0.58 0.18 0.03"></a-text>
-          <a-text value="💡" align="center" color="#ffd447"
-                  width="1.2" position="-0.58 0.18 0.03"></a-text>
+          <a-text value="✦     ✧     ✦" align="center" color="#ffd447" width="2.6" position="0.62 0.18 0.04"></a-text>
+          <a-text value="✧" align="center" color="#ed4c4c" width="1.4" position="-0.62 0.2 0.04"></a-text>
+          <a-ring position="0 -0.48 0.04" radius-inner="0.08" radius-outer="0.1" color="#ffd447"
+            animation="property: rotation; to: 0 0 360; dur: 5000; loop: true"></a-ring>
         </a-entity>
       </a-scene>
-
       <div class="bottom-panel">
-        <p id="instruction">اقترب بالكاميرا من صورة طارق حتى يتعرّف عليها.</p>
+        <p id="instruction">وجّه الكاميرا نحو صورة طارق على اللوحة.</p>
         <button id="questionButton" class="primary" disabled>سؤال طارق</button>
       </div>
+      <p id="debug" class="debug" aria-live="polite"></p>
     </section>
 
     <section id="shareScreen" class="screen share-screen hidden">
       <div class="brand">كوكب عبقر <span>✦</span></div>
       <div class="share-card">
         <div class="eyebrow">سؤال طارق إلك</div>
-        <h2>لو كنت مخترع، شو الاختراع اللي بتحب تقدّمه للعالم؟</h2>
-        <p>شاركنا فكرتك بجملة قصيرة.</p>
-        <textarea id="idea" maxlength="140" placeholder="أنا بتمنى أخترع..." rows="4"></textarea>
+        <h2>أهلاً بالمبدعين!</h2>
+        <p class="question">لو كنت مخترع، شو الاختراع اللي بتحب تقدّمه للعالم؟</p>
+        <label class="field-label" for="idea">فكرتك</label>
+        <textarea id="idea" maxlength="140" placeholder="أنا بتمنى أخترع..." rows="4" autocomplete="off"></textarea>
         <div class="counter"><span id="count">0</span>/140</div>
+        <div class="honeypot" aria-hidden="true"><label for="website">اترك هذا الحقل فارغاً</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
         <button id="sendButton" class="primary">شارك فكرتك</button>
-        <p id="formMessage" class="form-message" role="status"></p>
+        <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
         <button id="backButton" class="text-button">العودة إلى طارق</button>
       </div>
     </section>
-  </main>
 
+    <section id="successScreen" class="screen success-screen hidden">
+      <div class="success-card">
+        <div class="celebration" aria-hidden="true"><span>✦</span><span>★</span><span>✧</span><span>★</span><span>✦</span></div>
+        <img class="success-portrait" src="assets/character/tareq-original.jpg" alt="طارق يحتفل بفكرتك" width="170" height="170">
+        <div class="eyebrow">من طارق إلك</div>
+        <h2>شكراً يا مبدع!<br>فكرتك بتصنع المستقبل 💙</h2>
+        <p>مشاركتك صارت جزءاً من عالم كوكب عبقر.</p>
+        <button id="againButton" class="primary">جرّب من جديد</button>
+      </div>
+    </section>
+  </main>
   <script src="js/config.js"></script>
   <script src="js/app.js"></script>
 </body>

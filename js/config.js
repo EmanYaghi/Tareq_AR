@@ -1,6 +1,6 @@
-// إعدادات المشروع: ضع رابط Google Apps Script بعد نشره.
-window.TAREQ_CONFIG = {
-  // اتركه فارغاً أثناء التطوير. سنضيف رابط Apps Script لاحقاً.
+// إعدادات Tareq AR. أضف رابط Google Apps Script بعد نشر Web App.
+window.TAREQ_CONFIG = Object.freeze({
   submitUrl: "",
-  targetPath: "assets/targets/tareq.mind"
-};
+  targetPath: "assets/targets/tareq.mind",
+  debug: false
+});
