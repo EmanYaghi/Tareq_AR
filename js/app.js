@@ -13,7 +13,14 @@
     show(arScreen);
     if (!arStarted) {
       try {
-        await scene.systems["mindar-image"].start();
+        const arSystem = scene.systems["mindar-image-system"];
+        
+        if (!arSystem) {
+          throw new Error("MindAR system not found");
+        }
+        
+        await arSystem.start();
+                
         arStarted = true;
       } catch (error) {
         $("status").textContent = "تعذّر تشغيل الكاميرا. تأكد من HTTPS واسمح باستخدام الكاميرا.";
@@ -41,7 +48,7 @@
   });
 
   $("closeButton").addEventListener("click", () => {
-    if (arStarted) scene.systems["mindar-image"].stop();
+    if (arStarted) scene.systems["mindar-image-system"].stop();
     arStarted = false;
     show(intro);
   });
