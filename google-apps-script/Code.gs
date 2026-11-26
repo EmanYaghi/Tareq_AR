@@ -15,10 +15,10 @@ function doGet(e) {
   }
   let result;
   try {
-    result = saveIdea_(params);
+    result = params.action === 'list' ? listIdeas_() : saveIdea_(params);
   } catch (error) {
     console.error(error && error.stack ? error.stack : error);
-    result = { ok: false, message: 'تعذّر حفظ المشاركة حالياً. حاول مرة ثانية.' };
+    result = { ok: false, message: params.action === 'list' ? 'تعذّر تحميل الأفكار حالياً.' : 'تعذّر حفظ المشاركة حالياً. حاول مرة ثانية.' };
   }
   const json = JSON.stringify(result).replace(/</g, '\\u003c');
   return ContentService.createTextOutput(callback + '(' + json + ');')
@@ -92,4 +92,17 @@ function setupSheet() {
   sheet.setFrozenRows(1);
   sheet.getRange('A:A').setNumberFormat('@');
   sheet.getRange('C:C').setNumberFormat('yyyy-mm-dd hh:mm:ss');
+}
+
+/** Read only visitor text, newest first. No IDs, timestamps or sheet metadata. */
+function listIdeas_() {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
+  const lastRow = sheet ? sheet.getLastRow() : 0;
+  if (lastRow < 2) return { ok: true, messages: [] };
+  const count = Math.min(100, lastRow - 1);
+  const messages = sheet.getRange(lastRow - count + 1, 2, count, 1)
+    .getDisplayValues().reverse().map(function(row) {
+      return String(row[0] || '').trim().slice(0, MAX_MESSAGE_LENGTH);
+    }).filter(Boolean);
+  return { ok: true, messages: messages };
 }

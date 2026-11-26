@@ -105,6 +105,7 @@
     arStarted = false;
     starting = false;
     targetVisible = false;
+    window.TareqBubbles?.hide();
     $('questionButton').disabled = true;
     // MindAR owns its stream; do not open or stop a second getUserMedia stream.
   }
@@ -173,11 +174,12 @@
     setStatus('لقينا طارق! أهلاً بالمبدعين! ✨');
     $('instruction').textContent = 'طارق صار جاهز يسألك سؤالاً!';
     $('questionButton').disabled = false;
-    $('arSpeech').setAttribute('value', 'أهلاً بالمبدعين!');
+    window.TareqBubbles?.show();
     debug('targetFound: targetIndex 0');
   });
   target.addEventListener('targetLost', () => {
     targetVisible = false;
+    window.TareqBubbles?.hide();
     setStatus('اختفت الصورة — رجّع الكاميرا نحو طارق.');
     $('instruction').textContent = 'خلّي صورة طارق ظاهرة داخل إطار الكاميرا.';
     $('questionButton').disabled = true;
