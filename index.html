@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="css/style.css?v=distance1">
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-  <script src="js/tareq-animation.js?v=lifecycle3"></script>
 </head>
 <body>
   <main id="app">
@@ -47,7 +46,7 @@
         vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" embedded>
         <a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
         <a-entity id="tareqTarget" mindar-image-target="targetIndex: 0">
-          <a-entity id="tareqModel" tareq-animation="src: assets/character/tareq-animation-packed.mp4; height: 1.05"
+          <a-entity id="tareqModel" 
             position="0 0.025 0.10" visible="false"></a-entity>
         </a-entity>
       </a-scene>
@@ -100,6 +99,7 @@
   </main>
   <script src="js/config.js"></script>
   <script src="js/visitor-bubbles.js?v=distance1"></script>
+  <script src="js/tareq-animation.js?v=overlay-debug-20261127-1"></script>
   <script src="js/app.js?v=distance1"></script>
 </body>
 </html>
