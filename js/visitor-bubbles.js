@@ -10,6 +10,7 @@
   let active = false, generation = 0, frame = 0, poll = 0, rotation = 0, requestSerial = 0, mutationSerial = 0;
   let cancelRead = null, messages = [], offset = 0, buttons = [], slots = 0;
   let previousFocus = null, selected = null, v2 = false;
+  let desiredSlots = 4, smoothScale = null, lastSlotChange = 0;
   const pending = new Set();
   const endpoint = window.TAREQ_CONFIG?.submitUrl;
   const validEndpoint = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec(?:\?.*)?$/.test(endpoint || '');
@@ -98,7 +99,7 @@
     const rect = overlay.getBoundingClientRect(), bottom = document.querySelector('.bottom-panel').getBoundingClientRect(), top = $('status').getBoundingClientRect();
     return {rect, minY:Math.max(5,top.bottom-rect.top+7), maxY:Math.min(rect.height-5,bottom.top-rect.top-7)};
   }
-  function countSlots() {const {rect,minY,maxY}=safeArea(); return rect.width>=650 && maxY-minY>=315 ? 6 : 4;}
+  function countSlots() {return desiredSlots;}
   function renderCards() {
     slots = countSlots(); const count = Math.min(slots,messages.length);
     cards.replaceChildren(); buttons = [];
@@ -133,33 +134,61 @@
     } catch(error) {if(active && token===generation) setNotice(messages.length?'تعذّر تحديث الأفكار مؤقتاً.':'تعذّر تحميل أفكار الزوار. سنحاول مجدداً.');}
     finally {if(active && token===generation) poll=setTimeout(()=>refresh(token),REFRESH);}
   }
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   function placeCards() {
     if(!active) return; frame=requestAnimationFrame(placeCards);
     if(!scene.camera || !window.AFRAME?.THREE || !overlay.clientWidth) return;
-    if(slots!==countSlots() && !selected) renderCards();
     const T=window.AFRAME.THREE, {rect,minY,maxY}=safeArea(), canvasRect=scene.canvas?.getBoundingClientRect()||rect;
     target.object3D.updateWorldMatrix(true,false);
-    const center=new T.Vector3(0,.08,.14).applyMatrix4(target.object3D.matrixWorld).project(scene.camera);
-    const centerX=canvasRect.left-rect.left+(center.x+1)*canvasRect.width/2;
-    const rows=Math.ceil(buttons.length/2), available=maxY-minY, laneH=available/Math.max(1,rows);
-    const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+    const project=(x,y,z=.10)=>{
+      const p=new T.Vector3(x,y,z).applyMatrix4(target.object3D.matrixWorld).project(scene.camera);
+      return {x:canvasRect.left-rect.left+(p.x+1)*canvasRect.width/2,y:canvasRect.top-rect.top+(1-p.y)*canvasRect.height/2,z:p.z};
+    };
+    const top=project(0,.55), bottom=project(0,-.50), center=project(0,.025), l=project(-.373,.025), r=project(.373,.025);
+    if(![top,bottom,center,l,r].every(p=>[p.x,p.y,p.z].every(Number.isFinite)&&p.z>=-1&&p.z<=1)){buttons.forEach(({card})=>card.style.visibility='hidden');return;}
+    const available=maxY-minY;
+    if(available<=0){buttons.forEach(({card})=>card.style.visibility='hidden');return;}
+    // Project the actual 1.05-unit character into screen pixels. Match its
+    // scale continuously; use hysteresis for the number of visible ideas.
+    const projectedHeight=Math.hypot(top.x-bottom.x,top.y-bottom.y);
+    const reference=Math.max(130,Math.min(available*.83,rect.width*1.03));
+    const rawScale=clamp(projectedHeight/reference,.46,1.45);
+    smoothScale=smoothScale===null?rawScale:smoothScale+(rawScale-smoothScale)*.20;
+    const scale=smoothScale;
+    let wanted=desiredSlots;
+    if(wanted===4 && scale<.83) wanted=6;
+    else if(wanted===6 && scale>.94) wanted=4;
+    else if(wanted===6 && scale<.58) wanted=8;
+    else if(wanted===8 && scale>.68) wanted=6;
+    // Recompute slots only after distance stabilises; do not interrupt reading/voting.
+    if(wanted!==desiredSlots && !selected && !pending.size && Date.now()-lastSlotChange>400){desiredSlots=wanted;lastSlotChange=Date.now();renderCards();}
+    const rows=Math.ceil(buttons.length/2), laneH=available/Math.max(1,rows);
+    const halfChar=Math.abs(r.x-l.x)/2;
+    const groupCenter=clamp(center.y,minY+available*.15,maxY-available*.15);
     buttons.forEach(({card},i)=>{
-      const left=i%2===0, row=Math.floor(i/2), ay=rows===3 ? [.42,.02,-.38][row] : [.33,-.24][row];
-      const p=new T.Vector3(left?-.58:.58,ay,.15).applyMatrix4(target.object3D.matrixWorld).project(scene.camera);
-      const w=card.offsetWidth,h=card.offsetHeight+8;
-      if(![p.x,p.y,p.z,centerX].every(Number.isFinite)||p.z< -1||p.z>1||available< h||laneH<h) {card.style.visibility='hidden';return;}
-      let x=canvasRect.left-rect.left+(p.x+1)*canvasRect.width/2;
-      let y=canvasRect.top-rect.top+(1-p.y)*canvasRect.height/2;
-      const mid=clamp(centerX,rect.width*.33,rect.width*.67);
-      x=left?clamp(x,w/2+5,Math.max(w/2+5,mid-w/2-7)):clamp(x,Math.min(rect.width-w/2-5,mid+w/2+7),rect.width-w/2-5);
-      const lo=minY+row*laneH, hi=lo+laneH;
-      y=clamp(y,lo+h/2,hi-h/2);
-      card.style.transform=`translate3d(${Math.round(x-w/2)}px,${Math.round(y-h/2)}px,0)`; card.style.visibility='visible';
+      const left=i%2===0, row=Math.floor(i/2);
+      // Preserve the same scale as the character within legibility / safe area limits.
+      const baseW=card.offsetWidth,baseH=card.offsetHeight+10;
+      const applied=Math.min(scale,(laneH-5)/Math.max(1,baseH), (rect.width*.48-6)/Math.max(1,baseW));
+      if(applied<=0){card.style.visibility='hidden';return;}
+      const w=baseW*applied,h=baseH*applied;
+      const anchorY=rows===1? .025 : .49-row*.94/(rows-1);
+      const anchor=project(left?-.58:.58,anchorY,.15);
+      const middle=clamp(center.x,rect.width*.20,rect.width*.80);
+      const reach=halfChar+9+w/2;
+      let x=left?Math.min(anchor.x,middle-reach):Math.max(anchor.x,middle+reach);
+      x=left?clamp(x,w/2+4,Math.max(w/2+4,middle-w/2-4)):clamp(x,Math.min(rect.width-w/2-4,middle+w/2+4),rect.width-w/2-4);
+      const spread=Math.max(projectedHeight*.9,rows*(h+7));
+      const preferredY=groupCenter+(rows===1?0:(row/(rows-1)-.5)*spread);
+      const lo=minY+row*laneH,hi=lo+laneH;
+      const y=clamp(preferredY,lo+h/2,hi-h/2);
+      card.style.transform=`translate3d(${Math.round(x-w/2)}px,${Math.round(y-h/2)}px,0) scale(${applied.toFixed(3)})`;
+      card.style.visibility='visible';
     });
   }
   function rotate() {if(active && !selected && !pending.size && messages.length>slots && !(cards.contains(document.activeElement) && document.activeElement.matches(':focus-visible'))) {offset=(offset+slots)%messages.length;renderCards();}}
   function show() {
-    if(active) return; active=true; const token=++generation;
+    if(active) return; active=true; desiredSlots=4; smoothScale=null; lastSlotChange=0; const token=++generation;
     overlay.classList.remove('hidden'); renderCards(); setNotice(messages.length?'':'عم نحمّل أفكار الزوار...');
     frame=requestAnimationFrame(placeCards); rotation=setInterval(rotate,ROTATE); refresh(token);
   }
