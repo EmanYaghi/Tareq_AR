@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=stars2">
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-  <script src="js/tareq-animation.js?v=1"></script>
+  <script src="js/tareq-animation.js?v=stars2"></script>
 </head>
 <body>
   <main id="app">
@@ -58,11 +58,13 @@
           <button id="visitorBubbleClose" type="button" aria-label="إغلاق الفكرة">✕</button>
           <strong>فكرة من عالم كوكب عبقر ✦</strong>
           <p id="visitorBubbleText" dir="auto"></p>
+          <button id="visitorDetailStar" class="idea-star-detail" type="button" aria-pressed="false">☆ فكرة مميزة</button>
+          <p id="visitorReactionStatus" class="reaction-status" role="status" aria-live="polite"></p>
         </div>
       </div>
+      <button id="animationRetry" type="button" class="animation-retry hidden">شغّل حركة طارق ▶</button>
       <div class="bottom-panel">
         <p id="instruction">وجّه الكاميرا نحو صورة طارق على اللوحة.</p>
-        <small id="animationCredit" style="display:none;color:#64748b;font-size:10px">Animation: Kling AI 4.0</small>
         <button id="questionButton" class="primary" disabled>سؤال طارق</button>
       </div>
       <p id="debug" class="debug" aria-live="polite"></p>
@@ -97,7 +99,7 @@
     </section>
   </main>
   <script src="js/config.js"></script>
-  <script src="js/visitor-bubbles.js"></script>
-  <script src="js/app.js?v=video1"></script>
+  <script src="js/visitor-bubbles.js?v=stars2"></script>
+  <script src="js/app.js?v=stars2"></script>
 </body>
 </html>

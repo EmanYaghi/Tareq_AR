@@ -3,12 +3,15 @@
   const $ = (id) => document.getElementById(id);
   const screens = ['intro', 'arScreen', 'shareScreen', 'successScreen'].map($);
   const scene = $('arScene');
+  const arScreen = $('arScreen');
   const target = $('tareqTarget');
   const config = window.TAREQ_CONFIG || {};
   let arStarted = false;
   let starting = false;
   let targetVisible = false;
   let sceneReady = false;
+  let ending = false;
+  let sessionAttempted = false;
   let requestInFlight = false;
   let lastSubmitAt = 0;
   let pendingSubmissionId = '';
@@ -99,6 +102,7 @@
     return 'تعذّر تشغيل الكاميرا. تأكد من صلاحيات الموقع وأغلق أي تطبيق يستخدم الكاميرا.';
   }
   async function stopAR() {
+    arStarted = false; starting = false; targetVisible = false;
     if (scene && scene.systems && scene.systems['mindar-image-system']) {
       try { scene.systems['mindar-image-system'].stop(); } catch (error) { debug(`Camera stop: ${error.message}`); }
     }
@@ -111,8 +115,11 @@
     // MindAR owns its stream; do not open or stop a second getUserMedia stream.
   }
   async function startAR() {
-    if (starting || arStarted) return;
+    if (starting || arStarted || ending) return;
+    if (sessionAttempted) { resetExperience(); return; }
+    sessionAttempted = true;
     starting = true;
+    window.TareqAnimation?.prepare();
     $('cameraError').classList.add('hidden');
     $('retryButton').disabled = true;
     $('startButton').disabled = true;
@@ -121,7 +128,9 @@
     try {
       if (!window.isSecureContext) throw Object.assign(new Error('HTTPS required'), { name: 'InsecureContextError' });
       const glProbe = document.createElement('canvas');
-      if (!glProbe.getContext('webgl2') && !glProbe.getContext('webgl')) throw new Error('هذا الجهاز أو المتصفح لا يوفّر WebGL المطلوب لتشغيل الواقع المعزز.');
+      const probeContext = glProbe.getContext('webgl2') || glProbe.getContext('webgl');
+      if (!probeContext) throw new Error('هذا الجهاز أو المتصفح لا يوفّر WebGL المطلوب لتشغيل الواقع المعزز.');
+      probeContext.getExtension('WEBGL_lose_context')?.loseContext();
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('Camera API unavailable'), { name: 'NotSupportedError' });
       if (!window.AFRAME) throw new Error('تعذّر تحميل A-Frame. تحقق من اتصال الإنترنت ثم حدّث الصفحة.');
       await waitForScene();
@@ -149,8 +158,9 @@
       });
       arStarted = true;
       setLoading(false);
-      setStatus('وجّه الكاميرا نحو صورة طارق على اللوحة.');
-      $('instruction').textContent = 'حرّك هاتفك ببطء حتى يتعرّف على صورة طارق.';
+      if (!targetVisible) {setStatus('وجّه الكاميرا نحو صورة طارق على اللوحة.');
+      $('instruction').textContent = 'حرّك هاتفك ببطء حتى يتعرّف على صورة طارق.';}
+      else {$('questionButton').disabled=false; window.TareqBubbles?.show(); window.TareqAnimation?.show();}
       const track = video.srcObject && video.srcObject.getVideoTracks && video.srcObject.getVideoTracks()[0];
       const facing = track && track.getSettings ? track.getSettings().facingMode : 'unknown';
       debug(`Video active: ${video.videoWidth}×${video.videoHeight}; facingMode=${facing || 'unknown'}`);
@@ -167,19 +177,27 @@
     }
   }
 
+  // MindAR 1.2.5 may retain controller / target state after stop(). A fresh page
+  // releases all old timers, workers and video textures, while preserving browser stars.
+  function resetExperience() {
+    if(ending) return;
+    ending=true; stopAR(); window.location.reload();
+  }
   $('startButton').addEventListener('click', () => { show('arScreen'); startAR(); });
-  $('retryButton').addEventListener('click', startAR);
-  $('closeButton').addEventListener('click', async () => { await stopAR(); show('intro'); });
+  $('retryButton').addEventListener('click', resetExperience);
+  $('closeButton').addEventListener('click', resetExperience);
   target.addEventListener('targetFound', () => {
+    if (ending || arScreen.classList.contains('hidden') || (!starting && !arStarted)) return;
     targetVisible = true;
     setStatus('لقينا طارق! أهلاً بالمبدعين! ✨');
     $('instruction').textContent = 'طارق صار جاهز يسألك سؤالاً!';
-    $('questionButton').disabled = false;
+    $('questionButton').disabled = !arStarted;
     window.TareqBubbles?.show();
     window.TareqAnimation?.show();
     debug('targetFound: targetIndex 0');
   });
   target.addEventListener('targetLost', () => {
+    if (ending || arScreen.classList.contains('hidden') || (!starting && !arStarted)) return;
     targetVisible = false;
     window.TareqAnimation?.hide();
     window.TareqBubbles?.hide();
@@ -189,14 +207,14 @@
     debug('targetLost: targetIndex 0');
   });
   $('questionButton').addEventListener('click', async () => {
-    if (!targetVisible) return;
+    if (!targetVisible || !arStarted) return;
     $('formMessage').textContent = '';
     await stopAR();
     show('shareScreen');
     $('idea').focus({ preventScroll: true });
   });
-  $('backButton').addEventListener('click', () => { show('arScreen'); startAR(); });
-  $('againButton').addEventListener('click', async () => { $('idea').value = ''; updateCount(); await stopAR(); show('intro'); });
+  $('backButton').addEventListener('click', resetExperience);
+  $('againButton').addEventListener('click', resetExperience);
   function updateCount() { $('count').textContent = String($('idea').value.length); }
   $('idea').addEventListener('input', updateCount);
 
@@ -254,6 +272,7 @@
     }
   });
   window.addEventListener('pagehide', stopAR);
+  window.addEventListener('pageshow', event => {if(event.persisted && sessionAttempted) resetExperience();});
   scene.addEventListener('loaded', () => { sceneReady = true; debug('A-Frame scene loaded'); }, { once: true });
   scene.addEventListener('arReady', () => { debug('MindAR arReady: target database initialized'); });
   scene.addEventListener('arError', (event) => { cameraError('تعذّر تهيئة تتبّع الصورة. تأكد من اتصال الإنترنت وسلامة ملف tareq.mind ثم أعد المحاولة.'); debug(`MindAR arError: ${JSON.stringify(event.detail || {})}`); });
