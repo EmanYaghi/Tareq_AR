@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/style.css">
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="js/tareq-animation.js?v=1"></script>
 </head>
 <body>
   <main id="app">
@@ -46,11 +47,8 @@
         vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" embedded>
         <a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
         <a-entity id="tareqTarget" mindar-image-target="targetIndex: 0">
-          <a-entity id="tareqModel" gltf-model="url(assets/character/tareq.glb)"
-            position="0 -0.48 0.10" scale="0.47 0.47 0.47" rotation="0 -8 0" visible="false"></a-entity>
-          <a-entity light="type: ambient; intensity: 1.15; color: #ffffff"></a-entity>
-          <a-entity light="type: directional; intensity: 1.8; color: #fff3e6" position="-1 2 3"></a-entity>
-          <a-entity light="type: directional; intensity: 0.65; color: #c5dcff" position="1 1 -2"></a-entity>
+          <a-entity id="tareqModel" tareq-animation="src: assets/character/tareq-animation.mp4; height: 1.05"
+            position="0 0.025 0.10" visible="false"></a-entity>
         </a-entity>
       </a-scene>
       <div id="visitorBubbles" class="visitor-bubbles hidden" aria-label="أفكار الزوار">
@@ -64,6 +62,7 @@
       </div>
       <div class="bottom-panel">
         <p id="instruction">وجّه الكاميرا نحو صورة طارق على اللوحة.</p>
+        <small id="animationCredit" style="display:none;color:#64748b;font-size:10px">Animation: Kling AI 4.0</small>
         <button id="questionButton" class="primary" disabled>سؤال طارق</button>
       </div>
       <p id="debug" class="debug" aria-live="polite"></p>
@@ -99,6 +98,6 @@
   </main>
   <script src="js/config.js"></script>
   <script src="js/visitor-bubbles.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=video1"></script>
 </body>
 </html>

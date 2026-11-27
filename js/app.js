@@ -105,6 +105,7 @@
     arStarted = false;
     starting = false;
     targetVisible = false;
+    window.TareqAnimation?.hide();
     window.TareqBubbles?.hide();
     $('questionButton').disabled = true;
     // MindAR owns its stream; do not open or stop a second getUserMedia stream.
@@ -130,7 +131,7 @@
       // MindAR is the sole camera owner. Its own start() requests and attaches the video stream.
       const readyPromise = waitForARReady();
       await Promise.all([startMindARWithRearCamera(scene.systems['mindar-image-system']), readyPromise]);
-      const video = document.querySelector('video');
+      const video = Array.from(document.querySelectorAll('video')).find(v => v.srcObject && typeof v.srcObject.getVideoTracks === 'function' && v.srcObject.getVideoTracks().length > 0);
       if (!video) throw new Error('بدأ MindAR دون إنشاء عنصر فيديو للكاميرا.');
       video.classList.add('mindar-video');
       video.setAttribute('playsinline', '');
@@ -175,10 +176,12 @@
     $('instruction').textContent = 'طارق صار جاهز يسألك سؤالاً!';
     $('questionButton').disabled = false;
     window.TareqBubbles?.show();
+    window.TareqAnimation?.show();
     debug('targetFound: targetIndex 0');
   });
   target.addEventListener('targetLost', () => {
     targetVisible = false;
+    window.TareqAnimation?.hide();
     window.TareqBubbles?.hide();
     setStatus('اختفت الصورة — رجّع الكاميرا نحو طارق.');
     $('instruction').textContent = 'خلّي صورة طارق ظاهرة داخل إطار الكاميرا.';
